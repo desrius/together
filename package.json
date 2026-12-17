@@ -1,0 +1,35 @@
+{
+  "name": "together",
+  "version": "0.1.0",
+  "description": "Mobile-first shared notebook with tasks and realtime collaboration on Cloudflare Workers",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "vite build --watch & wrangler dev",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "deploy": "pnpm build && wrangler deploy"
+  },
+  "dependencies": {
+    "@desrius/app-shell": "link:../imantas-platform/packages/app-shell",
+    "@desrius/auth-client": "link:../imantas-platform/packages/auth-client",
+    "@desrius/auth-server": "link:../imantas-platform/packages/auth-server",
+    "@desrius/design-tokens": "link:../imantas-platform/packages/design-tokens",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250101.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.0",
+    "vitest": "^3.2.0",
+    "wrangler": "^4.0.0"
+  }
+}

@@ -1,0 +1,47 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "together",
+	"main": "src/worker/index.ts",
+	"compatibility_date": "2026-12-01",
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS",
+		"run_worker_first": [
+			"/api/*"
+		],
+		"not_found_handling": "single-page-application"
+	},
+	"vars": {
+		"PUBLIC_ORIGIN": "https://together.imantas.de",
+		"AUTH_URL": "https://auth.imantas.de"
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "together",
+			"database_id": "d1615870-4858-4d29-8420-23ee127d12bc",
+			"migrations_dir": "migrations"
+		},
+		{
+			"binding": "together",
+			"database_name": "together",
+			"database_id": "d1615870-4858-4d29-8420-23ee127d12bc"
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "SPACE_ROOM",
+				"class_name": "SpaceRoom"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": [
+				"SpaceRoom"
+			]
+		}
+	]
+}

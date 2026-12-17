@@ -1,0 +1,12 @@
+{
+  "name": "Together",
+  "short_name": "Together",
+  "description": "Gemeinsame Notizen, Aufgaben und Boards",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f1ea",
+  "theme_color": "#1f6250",
+  "lang": "de",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
