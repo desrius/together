@@ -121,6 +121,14 @@ export function NoteEditor({ note, tasks, comments, space, meId, locks, presence
     onClose();
   }
 
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && void closeRef.current();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   async function addTask(event: React.FormEvent) {
     event.preventDefault();
     const text = newTask.trim();
@@ -152,7 +160,7 @@ export function NoteEditor({ note, tasks, comments, space, meId, locks, presence
   const doneCount = tasks.filter((task) => task.done).length;
 
   return (
-    <div className="sheet-backdrop" onKeyDown={(event) => event.key === "Escape" && void close()}>
+    <div className="sheet-backdrop" onMouseDown={(event) => event.target === event.currentTarget && void close()}>
       <section className={`sheet note-${note.color}`} role="dialog" aria-modal="true" aria-label="Notiz bearbeiten">
         <header className="sheet-header">
           <button className="ghost" onClick={() => void close()} aria-label="Schließen">
@@ -182,12 +190,14 @@ export function NoteEditor({ note, tasks, comments, space, meId, locks, presence
         )}
 
         <div className="sheet-body">
-          <input
+          <textarea
             className="title-input"
+            rows={1}
             placeholder="Titel"
             value={title}
             maxLength={200}
             readOnly={readOnly}
+            onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}
             onChange={(event) => {
               setTitle(event.target.value);
               edit({ title: event.target.value });
