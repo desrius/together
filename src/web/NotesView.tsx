@@ -29,6 +29,11 @@ export function NotesView({ snapshot, presence, online, reload, onOpen, notify }
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+  const [selectedLabel, setSelectedLabel] = useState("");
+
+  useEffect(() => {
+    setSelectedLabel("");
+  }, [space.id, showArchived]);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -44,7 +49,21 @@ export function NotesView({ snapshot, presence, online, reload, onOpen, notify }
     return () => clearTimeout(timer);
   }, [query]);
 
-  const visible = useMemo(() => notes.filter((note) => note.archived === showArchived), [notes, showArchived]);
+  const visible = useMemo(
+    () =>
+      notes
+        .filter((note) => note.archived === showArchived)
+        .filter((note) => !selectedLabel || note.labels.includes(selectedLabel))
+        .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt)),
+    [notes, showArchived, selectedLabel]
+  );
+  const labels = useMemo(
+    () => [...new Set(notes.filter((note) => note.archived === showArchived).flatMap((note) => note.labels))].sort((a, b) => a.localeCompare(b)),
+    [notes, showArchived]
+  );
+  useEffect(() => {
+    if (selectedLabel && !labels.includes(selectedLabel)) setSelectedLabel("");
+  }, [labels, selectedLabel]);
   const tasksByNote = useMemo(() => {
     const map = new Map<string, Task[]>();
     for (const task of tasks) map.set(task.noteId, [...(map.get(task.noteId) ?? []), task]);
@@ -100,6 +119,24 @@ export function NotesView({ snapshot, presence, online, reload, onOpen, notify }
         </div>
       </div>
 
+      {!hits && labels.length > 0 && (
+        <div className="label-filters" role="group" aria-label="Nach Label filtern">
+          <button className={`filter-chip${selectedLabel ? "" : " active"}`} aria-pressed={!selectedLabel} onClick={() => setSelectedLabel("")}>
+            Alle
+          </button>
+          {labels.map((label) => (
+            <button
+              key={label}
+              className={`filter-chip${selectedLabel === label ? " active" : ""}`}
+              aria-pressed={selectedLabel === label}
+              onClick={() => setSelectedLabel((current) => (current === label ? "" : label))}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {hits ? (
         <ul className="note-list">
           {hits.length === 0 && <li className="empty">Keine Treffer.</li>}
@@ -118,7 +155,13 @@ export function NotesView({ snapshot, presence, online, reload, onOpen, notify }
       ) : (
         <ul className="note-list">
           {visible.length === 0 && (
-            <li className="empty">{showArchived ? "Keine archivierten Notizen." : "Noch keine Notizen. Tippe auf +, um die erste zu schreiben."}</li>
+            <li className="empty">
+              {showArchived
+                ? "Keine archivierten Notizen."
+                : selectedLabel
+                  ? `Keine Notizen mit Label „${selectedLabel}“.`
+                  : "Noch keine Notizen. Tippe auf +, um die erste zu schreiben."}
+            </li>
           )}
           {visible.map((note) => {
             const noteTasks = tasksByNote.get(note.id) ?? [];
@@ -130,6 +173,15 @@ export function NotesView({ snapshot, presence, online, reload, onOpen, notify }
                     {note.title || "Ohne Titel"}
                   </strong>
                   <span className="preview">{note.body.split("\n")[0]}</span>
+                  {note.labels.length > 0 && (
+                    <span className="note-labels">
+                      {note.labels.map((label) => (
+                        <span className="note-label" key={label}>
+                          {label}
+                        </span>
+                      ))}
+                    </span>
+                  )}
                   <span className="muted small">
                     {progress(noteTasks) && <>☑ {progress(noteTasks)} · </>}
                     {relativeTime(note.updatedAt)}
@@ -223,6 +275,15 @@ function Board({
                 <button className="card-open" onClick={() => onOpen(space.id, note.id)}>
                   <strong>{note.title || "Ohne Titel"}</strong>
                   <span className="preview">{note.body}</span>
+                  {note.labels.length > 0 && (
+                    <span className="note-labels">
+                      {note.labels.map((label) => (
+                        <span className="note-label" key={label}>
+                          {label}
+                        </span>
+                      ))}
+                    </span>
+                  )}
                   {noteTasks.length > 0 && (
                     <span className="small">
                       ☑ {noteTasks.filter((task) => task.done).length}/{noteTasks.length}

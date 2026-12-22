@@ -18,11 +18,12 @@ A floating **+** button (thumb zone, bottom right) opens quick-add: Note, Checkl
 
 ### Notes list (default)
 - Search field on top, pinned notes first, then by last modified.
-- Each row: title, first line preview, checklist progress (2/5), colour dot, member avatars if shared.
+- Each row: title, first line preview, checklist progress (2/5), colour, labels, member avatars if shared.
+- Filter notes by label without leaving the current list or board.
 - Swipe left: archive. Swipe right: pin. Long press: more actions.
 
 ### Note editor
-- Full-screen sheet, slides up. Title, body, checklist lines.
+- Full-screen sheet, slides up. Title, body, checklist lines, and editable labels.
 - Toolbar above the keyboard: checklist toggle, @mention, assign, due date, colour.
 - Autosave. Header shows "Saved" / "Offline" and avatars of who else is in the note.
 - Comments section below the body, collapsed to the last comment.

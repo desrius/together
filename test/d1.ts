@@ -31,6 +31,7 @@ export function createTestDb() {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec("PRAGMA foreign_keys = ON");
   sqlite.exec(readFileSync(new URL("../migrations/0001_init.sql", import.meta.url), "utf8"));
+  sqlite.exec(readFileSync(new URL("../migrations/0002_note_labels.sql", import.meta.url), "utf8"));
   const db = {
     prepare: (sql: string) => new Statement(sqlite, sql),
     async batch(statements: Statement[]) {

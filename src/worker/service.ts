@@ -48,6 +48,7 @@ const mapNote = (row: Row): Note => ({
   title: row.title as string,
   body: row.body as string,
   color: row.color as Note["color"],
+  labels: JSON.parse(row.labels as string) as string[],
   pinned: row.pinned === 1,
   archived: row.archived === 1,
   boardX: (row.board_x as number | null) ?? null,
@@ -253,17 +254,17 @@ export async function createNote(
   db: D1Database,
   userId: string,
   spaceId: string,
-  input: { title: string; body: string; color: Note["color"] }
+  input: { title: string; body: string; color: Note["color"]; labels?: string[] }
 ) {
   await requireMember(db, spaceId, userId);
   const noteId = id();
   const created = now();
   await db
     .prepare(
-      `INSERT INTO notes (id, space_id, title, body, color, created_by, updated_by, created_at, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6, ?7, ?7)`
+      `INSERT INTO notes (id, space_id, title, body, color, labels, created_by, updated_by, created_at, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8, ?8)`
     )
-    .bind(noteId, spaceId, input.title, input.body, input.color, userId, created)
+    .bind(noteId, spaceId, input.title, input.body, input.color, JSON.stringify(input.labels ?? []), userId, created)
     .run();
   const row = await db.prepare("SELECT * FROM notes WHERE id = ?1").bind(noteId).first<Row>();
   return mapNote(row!);
@@ -274,6 +275,7 @@ export type NoteUpdate = {
   title?: string;
   body?: string;
   color?: Note["color"];
+  labels?: string[];
   pinned?: boolean;
   archived?: boolean;
   boardX?: number;
@@ -287,15 +289,16 @@ export async function updateNote(db: D1Database, userId: string, noteId: string,
     .prepare(
       `UPDATE notes SET
          title = COALESCE(?1, title), body = COALESCE(?2, body), color = COALESCE(?3, color),
-         pinned = COALESCE(?4, pinned), archived = COALESCE(?5, archived),
-         board_x = COALESCE(?6, board_x), board_y = COALESCE(?7, board_y), board_size = COALESCE(?8, board_size),
-         version = version + 1, updated_by = ?9, updated_at = ?10
-       WHERE id = ?11 AND version = ?12`
+         labels = COALESCE(?4, labels), pinned = COALESCE(?5, pinned), archived = COALESCE(?6, archived),
+         board_x = COALESCE(?7, board_x), board_y = COALESCE(?8, board_y), board_size = COALESCE(?9, board_size),
+         version = version + 1, updated_by = ?10, updated_at = ?11
+       WHERE id = ?12 AND version = ?13`
     )
     .bind(
       patch.title ?? null,
       patch.body ?? null,
       patch.color ?? null,
+      patch.labels === undefined ? null : JSON.stringify(patch.labels),
       patch.pinned === undefined ? null : Number(patch.pinned),
       patch.archived === undefined ? null : Number(patch.archived),
       patch.boardX ?? null,

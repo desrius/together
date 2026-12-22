@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { NOTE_COLORS, type ClientMessage, type Comment, type Note, type Space, type Task } from "../shared/types";
+import { LIMITS, NOTE_COLORS, type ClientMessage, type Comment, type Note, type Space, type Task } from "../shared/types";
 import { ApiError, api } from "./api";
-import { Avatar } from "./ui";
+import { Avatar, type ToastAction } from "./ui";
 import { COLOR_LABELS, formatDue, memberName, relativeTime } from "./util";
 import type { Locks, Presence } from "./useSpace";
 
@@ -17,16 +17,18 @@ type Props = {
   reload: () => Promise<void>;
   onClose: () => void;
   notify: (message: string) => void;
+  notifyWithAction: (message: string, action: ToastAction) => void;
 };
 
 type Fields = { title?: string; body?: string };
 
-export function NoteEditor({ note, tasks, comments, space, meId, locks, presence, send, reload, onClose, notify }: Props) {
+export function NoteEditor({ note, tasks, comments, space, meId, locks, presence, send, reload, onClose, notify, notifyWithAction }: Props) {
   const [title, setTitle] = useState(note.title);
   const [body, setBody] = useState(note.body);
   const [status, setStatus] = useState<"saved" | "saving" | "error">("saved");
   const [override, setOverride] = useState(false);
   const [newTask, setNewTask] = useState("");
+  const [newLabel, setNewLabel] = useState("");
   const [comment, setComment] = useState("");
   const version = useRef(note.version);
   const dirty = useRef<Fields>({});
@@ -137,6 +139,32 @@ export function NoteEditor({ note, tasks, comments, space, meId, locks, presence
     await run(() => api("POST", `/api/notes/${note.id}/tasks`, { text }));
   }
 
+  async function addLabel(event: React.FormEvent) {
+    event.preventDefault();
+    const label = newLabel.trim();
+    if (!label) return;
+    if (note.labels.length >= LIMITS.noteLabels) {
+      notify(`Maximal ${LIMITS.noteLabels} Labels pro Notiz`);
+      return;
+    }
+    if (note.labels.some((existing) => existing.toLowerCase() === label.toLowerCase())) {
+      notify("Dieses Label gibt es bereits");
+      return;
+    }
+    await run(async () => {
+      const saved = await patchNote({ labels: [...note.labels, label] });
+      version.current = saved.version;
+      setNewLabel("");
+    });
+  }
+
+  async function removeLabel(label: string) {
+    await run(async () => {
+      const saved = await patchNote({ labels: note.labels.filter((item) => item !== label) });
+      version.current = saved.version;
+    });
+  }
+
   async function addComment(event: React.FormEvent) {
     event.preventDefault();
     const text = comment.trim();
@@ -154,6 +182,33 @@ export function NoteEditor({ note, tasks, comments, space, meId, locks, presence
       await reload();
     } catch (error) {
       notify(error instanceof Error ? error.message : "Löschen fehlgeschlagen");
+    }
+  }
+
+  async function undoArchive() {
+    try {
+      const saved = await patchNote({ archived: false });
+      version.current = saved.version;
+      await reload();
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Notiz konnte nicht wiederhergestellt werden");
+    }
+  }
+
+  async function toggleArchive() {
+    try {
+      const saved = await patchNote({ archived: !note.archived });
+      version.current = saved.version;
+      await reload();
+      onClose();
+      if (!note.archived) {
+        notifyWithAction("Notiz archiviert", {
+          label: "Rückgängig",
+          onClick: () => void undoArchive()
+        });
+      }
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Archivieren fehlgeschlagen");
     }
   }
 
@@ -312,8 +367,30 @@ export function NoteEditor({ note, tasks, comments, space, meId, locks, presence
             ))}
           </div>
 
+          <h3>Labels</h3>
+          <div className="note-labels editor-labels">
+            {note.labels.map((label) => (
+              <button key={label} className="note-label" onClick={() => void removeLabel(label)} aria-label={`${label} entfernen`}>
+                {label} <span aria-hidden="true">×</span>
+              </button>
+            ))}
+            {note.labels.length === 0 && <span className="muted small">Noch keine Labels</span>}
+          </div>
+          <form className="inline-form" onSubmit={(event) => void addLabel(event)}>
+            <input
+              value={newLabel}
+              onChange={(event) => setNewLabel(event.target.value)}
+              placeholder="Label hinzufügen"
+              maxLength={LIMITS.labelLength}
+              aria-label="Neues Label"
+            />
+            <button className="primary" type="submit" disabled={!newLabel.trim() || note.labels.length >= LIMITS.noteLabels}>
+              +
+            </button>
+          </form>
+
           <div className="sheet-actions">
-            <button onClick={() => void setField({ archived: !note.archived }).then(onClose)}>{note.archived ? "Wiederherstellen" : "Archivieren"}</button>
+            <button onClick={() => void toggleArchive()}>{note.archived ? "Wiederherstellen" : "Archivieren"}</button>
             <button className="danger" onClick={() => void remove()}>
               Löschen
             </button>

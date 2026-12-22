@@ -7,6 +7,7 @@
 | Spaces owned per user | 5 (configurable constant; the private "My notes" space does not count) |
 | Members per shared space | 4 including owner (invite up to 3) |
 | Note text | 20,000 characters |
+| Labels per note | 8 (24 characters each) |
 | Checklist items per note | 200 |
 | Comment | 2,000 characters |
 | Attachments | none |
@@ -24,6 +25,7 @@ Limits live in one shared constants module and are enforced on the server.
 ### Notes
 - Create (quick-add), edit title and body, delete, pin, archive.
 - Colour from a fixed pastel palette (yellow, pink, blue, green, purple, white).
+- Add up to 8 labels per note and filter notes by label.
 - Embedded checklist items (`- [ ]` lines render as checkboxes).
 - Full-text search across spaces the user can access.
 - Autosave with debounce; shows last editor and time.

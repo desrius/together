@@ -50,6 +50,7 @@ CREATE TABLE notes (
   title TEXT NOT NULL DEFAULT '',
   body TEXT NOT NULL DEFAULT '',
   color TEXT NOT NULL DEFAULT 'yellow',
+  labels TEXT NOT NULL DEFAULT '[]',
   pinned INTEGER NOT NULL DEFAULT 0,
   archived INTEGER NOT NULL DEFAULT 0,
   board_x REAL,

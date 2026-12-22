@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { LIMITS } from "../src/shared/types";
+import { createNoteSchema, LIMITS, updateNoteSchema } from "../src/shared/types";
 import * as service from "../src/worker/service";
 import { HttpError, type User } from "../src/worker/service";
 import { createTestDb } from "./d1";
@@ -60,6 +60,28 @@ describe("spaces", () => {
 });
 
 describe("notes", () => {
+  it("trims labels and rejects duplicate labels", () => {
+    expect(createNoteSchema.parse({ labels: ["  Reise  "] }).labels).toEqual(["Reise"]);
+    expect(() => updateNoteSchema.parse({ baseVersion: 1, labels: ["Reise", "reise"] })).toThrow();
+  });
+
+  it("creates notes with labels and updates them", async () => {
+    const space = await service.createSpace(db, anna.id, "Reisen");
+    const note = await service.createNote(db, anna.id, space.id, {
+      title: "Packliste",
+      body: "",
+      color: "yellow",
+      labels: ["Reise", "Sommer"]
+    });
+    expect(note.labels).toEqual(["Reise", "Sommer"]);
+
+    const { note: updated } = await service.updateNote(db, anna.id, note.id, {
+      baseVersion: note.version,
+      labels: ["Reise"]
+    });
+    expect(updated.labels).toEqual(["Reise"]);
+  });
+
   it("rejects stale writes with the current version", async () => {
     const space = await sharedSpaceWithBen();
     const note = await service.createNote(db, anna.id, space.id, { title: "Einkauf", body: "", color: "yellow" });

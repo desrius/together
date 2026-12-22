@@ -8,7 +8,7 @@ import { NoteEditor } from "./NoteEditor";
 import { NotesView } from "./NotesView";
 import { SpacesView } from "./SpacesView";
 import { TasksView } from "./TasksView";
-import { Toast } from "./ui";
+import { Toast, type ToastAction } from "./ui";
 import { useSpace } from "./useSpace";
 
 type Tab = "notes" | "tasks" | "inbox" | "spaces";
@@ -32,15 +32,38 @@ export function App() {
   const [unread, setUnread] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
+  const [toastAction, setToastAction] = useState<ToastAction | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const unreadRef = useRef(0);
   const joinToken = location.pathname.startsWith("/join/") ? decodeURIComponent(location.pathname.slice(6)) : null;
 
   const notify = useCallback((message: string) => {
     setToast(message);
+    setToastAction(null);
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 3500);
+    toastTimer.current = setTimeout(() => {
+      setToast(null);
+      setToastAction(null);
+    }, 3500);
   }, []);
+
+  const notifyWithAction = useCallback((message: string, action: ToastAction) => {
+    setToast(message);
+    setToastAction(action);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => {
+      setToast(null);
+      setToastAction(null);
+    }, 5000);
+  }, []);
+
+  const handleToastAction = useCallback(() => {
+    const action = toastAction;
+    clearTimeout(toastTimer.current);
+    setToast(null);
+    setToastAction(null);
+    action?.onClick();
+  }, [toastAction]);
 
   const loadSpaces = useCallback(async () => {
     const list = await api<Space[]>("GET", "/api/spaces");
@@ -158,6 +181,7 @@ export function App() {
             reload={reloadAll}
             onClose={() => setOpenNoteId(null)}
             notify={notify}
+            notifyWithAction={notifyWithAction}
           />
         )}
 
@@ -170,7 +194,7 @@ export function App() {
             </button>
           ))}
         </nav>
-        <Toast message={toast} />
+        <Toast message={toast} action={toastAction} onAction={handleToastAction} />
       </main>
     </AppShell>
   );

@@ -1,6 +1,8 @@
 import type { Member } from "../shared/types";
 import { initials } from "./util";
 
+export type ToastAction = { label: string; onClick: () => void };
+
 export function Avatar({ member, online, size = 28 }: { member: Member; online?: boolean; size?: number }) {
   return (
     <span
@@ -13,10 +15,15 @@ export function Avatar({ member, online, size = 28 }: { member: Member; online?:
   );
 }
 
-export function Toast({ message }: { message: string | null }) {
+export function Toast({ message, action, onAction }: { message: string | null; action?: ToastAction | null; onAction?: () => void }) {
   return message ? (
     <div className="toast" role="status">
       {message}
+      {action && (
+        <button className="toast-action" onClick={onAction}>
+          {action.label}
+        </button>
+      )}
     </div>
   ) : null;
 }

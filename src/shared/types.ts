@@ -7,6 +7,8 @@ export const LIMITS = {
   noteBody: 20_000,
   tasksPerNote: 200,
   taskText: 500,
+  noteLabels: 8,
+  labelLength: 24,
   comment: 2_000,
   spaceName: 60,
   invitationDays: 7
@@ -17,6 +19,11 @@ export const BOARD_SIZES = ["small", "medium", "large"] as const;
 
 export type NoteColor = (typeof NOTE_COLORS)[number];
 export type BoardSize = (typeof BOARD_SIZES)[number];
+
+const noteLabelsSchema = z
+  .array(z.string().trim().min(1).max(LIMITS.labelLength))
+  .max(LIMITS.noteLabels)
+  .refine((labels) => new Set(labels.map((label) => label.toLowerCase())).size === labels.length, "Labels must be unique");
 
 export type Member = { userId: string; displayName: string; avatarColor: string; role: "owner" | "member" };
 
@@ -50,6 +57,7 @@ export type Note = {
   title: string;
   body: string;
   color: NoteColor;
+  labels: string[];
   pinned: boolean;
   archived: boolean;
   boardX: number | null;
@@ -90,7 +98,8 @@ export const updateSpaceSchema = z.object({ name: spaceNameSchema.optional(), vi
 export const createNoteSchema = z.object({
   title: z.string().max(LIMITS.noteTitle).default(""),
   body: z.string().max(LIMITS.noteBody).default(""),
-  color: z.enum(NOTE_COLORS).default("yellow")
+  color: z.enum(NOTE_COLORS).default("yellow"),
+  labels: noteLabelsSchema.default([])
 });
 
 export const updateNoteSchema = z.object({
@@ -98,6 +107,7 @@ export const updateNoteSchema = z.object({
   title: z.string().max(LIMITS.noteTitle).optional(),
   body: z.string().max(LIMITS.noteBody).optional(),
   color: z.enum(NOTE_COLORS).optional(),
+  labels: noteLabelsSchema.optional(),
   pinned: z.boolean().optional(),
   archived: z.boolean().optional(),
   boardX: z.number().finite().min(-10_000).max(10_000).optional(),
