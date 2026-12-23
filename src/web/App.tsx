@@ -1,7 +1,7 @@
 import { AppShell } from "@desrius/app-shell";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AppNotification, Space } from "../shared/types";
-import { api } from "./api";
+import { api, auth } from "./api";
 import { InboxView } from "./InboxView";
 import { JoinView } from "./JoinView";
 import { NoteEditor } from "./NoteEditor";
@@ -125,7 +125,12 @@ export function App() {
   const openedNote = openNoteId ? data?.notes.find((note) => note.id === openNoteId) : undefined;
 
   return (
-    <AppShell appId="together" appName="Together" accountName={me?.name}>
+    <AppShell
+      appId="together"
+      appName="Together"
+      accountName={me?.name}
+      accountAction={<button type="button" onClick={() => void auth.signOut().then(() => location.assign(auth.loginUrl()))}>Abmelden</button>}
+    >
       <main className="together">
         {joinToken ? (
           <JoinView
