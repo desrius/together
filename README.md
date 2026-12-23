@@ -30,6 +30,8 @@ the same notes are arranged as movable cards.
 Phasen 0–6 sind in vereinfachter Form umgesetzt (Single-Package: `src/shared|worker|web`).
 
 ### Befehle
+- Für `pnpm install` muss `NODE_AUTH_TOKEN` ein GitHub-Token mit `read:packages` enthalten;
+  die gemeinsamen `@desrius`-Pakete werden aus GitHub Packages geladen.
 - `pnpm install`, `pnpm typecheck`, `pnpm test`, `pnpm build`
 - Lokal: `.dev.vars` mit `AUTH_URL=http://localhost:8788` und `PUBLIC_ORIGIN=http://localhost:8787`, dann
   `npx wrangler d1 migrations apply together --local` und `npx wrangler dev`.
